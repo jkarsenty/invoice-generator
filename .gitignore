@@ -33,7 +33,6 @@ venv.bak/
 # ======================
 .uv/
 .venv_uv/
-uv.lock
 
 # ======================
 # Config (sensitive)
@@ -73,14 +72,8 @@ output/*
 # ======================
 notes/
 notes_*
-docs/
 
 # ======================
 # Privacy stash
 # ======================
 privacy/
-
-# ======================
-# Documentation (generated)
-# ======================
-docs/

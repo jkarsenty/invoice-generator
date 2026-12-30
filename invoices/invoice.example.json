@@ -1,27 +1,58 @@
 {
-    "number": "INV-2025-0001",
-    "issue_date": "2025-01-15",
-    "service_date": "2025-01-01",
-    "due_date": "2025-02-15",
+  "number": "0001-20261031-DEMO-CLIENT",
+  "issue_date": "2026-10-31",
+  "due_date": "2026-11-30",
+  "vat_rate": 0,
+  "items": [
+    {
+      "date": "2026-10-07",
+      "description": "Dev IA Promo B Live Mentorat - 12h30 - 14h00",
+      "quantity": 1.5,
+      "unit": "hour",
+      "unit_price_ht": 75
+    },
+    {
+      "date": "2026-10-31",
+      "description": "Dev IA Promo B Suivi Q&R Discord",
+      "quantity": 9.0,
+      "unit": "day",
+      "unit_price_ht": 65
+    }
+  ],
+  "expected_total_ttc": 697.5,
+  "issuer": {
+    "company_name": "Issuer Example",
+    "representative": "M. Issuer",
+    "address": "123 rue Example",
+    "postal_code": "75000",
+    "city": "Paris",
+    "country": "France",
+    "email": "issuer@example.com",
+    "phone": "+33 1 23 45 67 89",
+    "siren": "123456789",
+    "vat_number": "FR12123456789",
+    "payment_method": "Virement bancaire",
+    "iban": "FR7612345987650123456789014",
+    "bic": "BICEXAMPLE",
+    "default_vat_rate": 20,
+    "payment_terms_days": 30,
+    "first_invoice_numbers": {},
+    "einvoice_id": "123456789",
+    "show_contact": false,
+    "footer": "Mentions légales de l'émetteur (capital, RCS, pénalités de retard...)"
+  },
+  "client": {
+    "id": "demo-client",
+    "name": "Demo Client",
+    "address": "25 avenue Exemple",
+    "postal_code": "69000",
+    "city": "Lyon",
+    "country": "France",
+    "siren": "987654321",
+    "vat_number": "FR11987654321",
+    "email": "billing@client-company.test",
     "vat_rate": 0,
-    "items": [
-        {
-            "date": "2025-01-10",
-            "description": "Développement application web",
-            "quantity": 5,
-            "unit_price": 600
-        },
-        {
-            "date": "2025-01-12",
-            "description": "Conception UI / UX",
-            "quantity": 2,
-            "unit_price": 450
-        },
-        {
-            "date": "2025-01-15",
-            "description": "Maintenance et support",
-            "quantity": 3,
-            "unit_price": 150
-        }
-    ]
+    "payment_terms_days": 30,
+    "vat_note": "Mention d'exonération de TVA, si elle s'applique"
+  }
 }

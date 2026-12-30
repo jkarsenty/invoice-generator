@@ -1,0 +1,8 @@
+{
+  "name": "invoice-maker",
+  "description": "Crée une facture PDF à partir d'un mail collé ou d'une demande, avec la commande invoice new.",
+  "version": "0.2.0",
+  "author": {
+    "name": "jkarsenty"
+  }
+}
