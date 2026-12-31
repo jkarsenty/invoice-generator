@@ -7,6 +7,9 @@
 
     <!-- CSS -->
     <link rel="stylesheet" href="templates/invoice.css">
+    {% if scale < 1 %}
+    <style>@page { size: {{ 210 / scale }}mm {{ 297 / scale }}mm; margin: {{ 18 / scale }}mm; }</style>
+    {% endif %}
 </head>
 
 <body>
@@ -14,8 +17,8 @@
     <!-- ================= HEADER ================= -->
     <header class="header">
         <div class="header-brand">
-            <img src="assets/logo.example.png" alt="Logo {{ issuer.company_name }}" class="logo">
-            <h1 class="company-name">{{ issuer.company_name }}</h1>
+            <img src="{{ logo_uri }}" alt="Logo {{ invoice.issuer.company_name }}" class="logo">
+            <h1 class="company-name">{{ invoice.issuer.company_name }}</h1>
         </div>
     </header>
 
@@ -30,36 +33,50 @@
         </div>
 
         <div class="invoice-details">
-            <div><strong>Date Facture :</strong> {{ invoice.issue_date }}</div>
-            <div><strong>Date Prestation :</strong> {{ invoice.service_date }}</div>
-            <div><strong>Échéance Paiement :</strong> {{ invoice.due_date }}</div>
+            <div><strong>Date Facture :</strong> {{ invoice.issue_date|date }}</div>
+            <div><strong>Échéance Paiement :</strong> {{ invoice.due_date|date }}</div>
         </div>
 
     </section>
 
 
-    <!-- ================= CLIENT / ISSUER ================= -->
+    <!-- ================= PRESTATAIRE (gauche) / CLIENT (droite) ================= -->
     <section class="parties">
 
-        <div class="party client">
-            <h2>Client</h2>
-            <p class="name">{{ client.name }}</p>
-            <p>{{ client.address }}</p>
-            <p>SIREN / SIRET : {{ client.siren }}</p>
-            {% if client.vat_number %}
-            <p>TVA : {{ client.vat_number }}</p>
+        <div class="party issuer">
+            <p class="name">{{ invoice.issuer.company_name|upper }}</p>
+            {% if invoice.issuer.show_contact and invoice.issuer.representative %}
+            <p>{{ invoice.issuer.representative }}</p>
+            {% endif %}
+            <p>{{ invoice.issuer.address|upper }}</p>
+            <p>{{ invoice.issuer.postal_code }} {{ invoice.issuer.city|upper }}{% if invoice.issuer.country and invoice.issuer.country != "France" %}, {{ invoice.issuer.country|upper }}{% endif %}</p>
+            {% if invoice.issuer.show_contact and invoice.issuer.email %}
+            <p>{{ invoice.issuer.email }}</p>
+            {% endif %}
+            {% if invoice.issuer.show_contact and invoice.issuer.phone %}
+            <p>{{ invoice.issuer.phone }}</p>
+            {% endif %}
+            <p>SIREN / SIRET : {{ invoice.issuer.siren }}</p>
+            {% if invoice.issuer.vat_number %}
+            <p>TVA : {{ invoice.issuer.vat_number }}</p>
+            {% endif %}
+            {% if invoice.issuer.einvoice_id %}
+            <p>ID Facturation électronique : {{ invoice.issuer.einvoice_id }}</p>
             {% endif %}
         </div>
 
-        <div class="party issuer">
-            <h2>Prestataire</h2>
-            <p>{{ issuer.representative }}</p>
-            <p>{{ issuer.address }}</p>
-            <p>{{ issuer.email }}</p>
-            <p>{{ issuer.phone }}</p>
-            <p>SIREN : {{ issuer.siren }}</p>
-            {% if issuer.vat_number %}
-            <p>TVA : {{ issuer.vat_number }}</p>
+        <div class="party client">
+            <p class="name">{{ invoice.client.name|upper }}</p>
+            <p>{{ invoice.client.address|upper }}</p>
+            <p>{{ invoice.client.postal_code }} {{ invoice.client.city|upper }}{% if invoice.client.country and invoice.client.country != "France" %}, {{ invoice.client.country|upper }}{% endif %}</p>
+            {% if invoice.client.siren %}
+            <p>SIREN / SIRET : {{ invoice.client.siren }}</p>
+            {% endif %}
+            {% if invoice.client.vat_number %}
+            <p>TVA : {{ invoice.client.vat_number }}</p>
+            {% endif %}
+            {% if invoice.client.einvoice_id %}
+            <p>ID Facturation électronique : {{ invoice.client.einvoice_id }}</p>
             {% endif %}
         </div>
 
@@ -73,18 +90,18 @@
                     <th>Date</th>
                     <th>Description</th>
                     <th>Quantité</th>
-                    <th>Prix Unitaire</th>
-                    <th>Montant</th>
+                    <th>Prix Unitaire HT</th>
+                    <th>Montant HT</th>
                 </tr>
             </thead>
             <tbody>
-                {% for item in items %}
+                {% for item, amount in rows %}
                 <tr>
-                    <td>{{ item.date }}</td>
+                    <td class="date">{{ item.date|date }}</td>
                     <td class="description">{{ item.description }}</td>
-                    <td class="number">{{ item.quantity }}</td>
-                    <td class="number">{{ item.unit_price_fmt }} €</td>
-                    <td class="number">{{ item.line_total_fmt }} €</td>
+                    <td class="number">{{ quantity(item.quantity, item.unit) }}</td>
+                    <td class="number">{{ item.unit_price_ht|money }} €</td>
+                    <td class="number">{{ amount|money }} €</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -96,35 +113,42 @@
         <table>
             <tr>
                 <td>Total HT</td>
-                <td class="number">{{ totals.ht }} €</td>
+                <td class="number">{{ totals.ht|money }} €</td>
             </tr>
             <tr>
-                <td>TVA ({{ totals.vat_rate }} %)</td>
-                <td class="number">{{ totals.vat_amount }} €</td>
+                <td>TVA ({{ invoice.vat_rate|number }} %)</td>
+                <td class="number">{{ totals.vat|money }} €</td>
             </tr>
             <tr class="total-ttc">
                 <td>Total TTC</td>
-                <td class="number">{{ totals.ttc }} €</td>
+                <td class="number">{{ totals.ttc|money }} €</td>
             </tr>
         </table>
     </section>
 
+    {% if invoice.vat_rate == 0 and invoice.client.vat_note %}
+    <section class="vat-note">
+        <p>{{ invoice.client.vat_note }}</p>
+    </section>
+    {% endif %}
 
     <!-- ================= INFOS PAIEMENT ================= -->
     <section class="payment">
         <h2>Informations de paiement</h2>
-        <p>Méthode de paiement : {{ issuer.payment_method }}</p>
-        <p>IBAN : {{ issuer.iban }}</p>
-        <p>BIC : {{ issuer.bic }}</p>
+        {% if invoice.issuer.payment_method %}
+        <p>Méthode de paiement : {{ invoice.issuer.payment_method }}</p>
+        {% endif %}
+        {% if invoice.issuer.iban %}
+        <p>IBAN : {{ invoice.issuer.iban }}</p>
+        {% endif %}
+        {% if invoice.issuer.bic %}
+        <p>BIC : {{ invoice.issuer.bic }}</p>
+        {% endif %}
     </section>
 
-
-    <!-- ================= FOOTER ================= -->
-    <!--
-        <footer class="footer">
-            <p></p>
-        </footer>
-    -->
+    {% if invoice.issuer.footer %}
+    <footer class="legal">{{ invoice.issuer.footer }}</footer>
+    {% endif %}
 
 </body>
 

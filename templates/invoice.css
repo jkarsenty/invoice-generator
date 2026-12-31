@@ -114,31 +114,15 @@ p {
     margin-bottom: 35px;
 }
 
-.party,
-.client,
-.issuer {
+.party {
     width: 50%;
     background-color: #f5f7fa;
     padding: 14px;
     border-radius: 5px;
 }
 
-/* Titres CLIENT / PRESTATAIRE */
-.party h2,
-.client h2,
-.issuer h2 {
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #1f3a5f;
-    border-bottom: 2px solid #1f3a5f;
-    padding-bottom: 5px;
-    margin-bottom: 10px;
-}
-
 /* Nom client / société */
-.party .name,
-.client .name,
-.issuer .name {
+.party .name {
     font-weight: 700;
     margin-bottom: 6px;
     color: #111827;
@@ -176,6 +160,10 @@ p {
 
 .items-table .description {
     width: 45%;
+}
+
+.items-table .date {
+    white-space: nowrap;
 }
 
 /* ================= TOTAUX ================= */
@@ -221,13 +209,15 @@ p {
     margin-bottom: 4px;
 }
 
-/* ================= FOOTER ================= */
-.footer {
-    position: fixed;
-    bottom: 15mm;
-    left: 20mm;
-    right: 20mm;
-    text-align: center;
+/* ================= MENTIONS ================= */
+.vat-note {
+    margin-bottom: 15px;
+    font-size: 10.5px;
+}
+
+.legal {
     font-size: 9px;
-    color: #6b7280;
+    color: #4b5563;
+    text-align: center;
+    white-space: pre-line;
 }

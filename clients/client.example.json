@@ -1,8 +1,18 @@
 {
-    "id": "id_client_example",
-    "name": "Demo Client",
-    "address": "25 avenue Exemple, 69000 Lyon, France",
-    "siren": "1234567890",
-    "vat_number": "FR11111111111",
-    "email": "billing@client-company.test"
+  "id": "demo-client",
+  "name": "Demo Client",
+  "address": "25 avenue Exemple",
+  "postal_code": "69000",
+  "city": "Lyon",
+  "country": "France",
+  "siren": "987654321",
+  "vat_number": "FR11987654321",
+  "email": "billing@client-company.test",
+  "vat_rate": 0,
+  "payment_terms_days": 30,
+  "rates": {
+    "hour": 75,
+    "day": 65
+  },
+  "vat_note": "Mention d'exonération de TVA, si elle s'applique"
 }

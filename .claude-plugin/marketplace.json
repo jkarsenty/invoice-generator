@@ -1,0 +1,16 @@
+{
+  "name": "invoice-generator",
+  "owner": {
+    "name": "jkarsenty"
+  },
+  "plugins": [
+    {
+      "name": "invoice-maker",
+      "source": "./plugin",
+      "description": "Crée une facture PDF à partir d'un mail collé, avec la commande invoice new"
+    }
+  ],
+  "metadata": {
+    "description": "Plugins du projet invoice-generator"
+  }
+}

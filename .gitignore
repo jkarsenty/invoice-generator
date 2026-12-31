@@ -33,7 +33,6 @@ venv.bak/
 # ======================
 .uv/
 .venv_uv/
-uv.lock
 
 # ======================
 # Config (sensitive)
@@ -73,7 +72,6 @@ output/*
 # ======================
 notes/
 notes_*
-docs/
 
 # ======================
 # Privacy stash
@@ -81,6 +79,11 @@ docs/
 privacy/
 
 # ======================
-# Documentation (generated)
+# Inbox state (sensitive)
 # ======================
-docs/
+/inbox/
+
+# ======================
+# Qonto import state (sensitive)
+# ======================
+/qonto/
