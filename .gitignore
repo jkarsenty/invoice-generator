@@ -77,3 +77,8 @@ notes_*
 # Privacy stash
 # ======================
 privacy/
+
+# ======================
+# Inbox state (sensitive)
+# ======================
+/inbox/

@@ -1,11 +1,11 @@
 # Repository Guidelines
 
-Python 3.11 CLI that turns a pasted billing mail into a one-page A4 invoice PDF. Three commands: `invoice new`, `invoice list`, `invoice pdf`. Documentation, messages and code comments are in French.
+Python 3.11 CLI that turns a pasted billing mail into a one-page A4 invoice PDF. Commands: `invoice new`, `invoice list`, `invoice pdf`, `invoice inbox`. Documentation, messages and code comments are in French.
 
 ## Structure
 
 - `bin/invoice`: entry point (runs `python -m invoice.cli`, sets the WeasyPrint library path on macOS).
-- `invoice/`: `mail.py` (text parsing), `core.py` (business rules), `data.py` (JSON files and validation), `pdf.py` (rendering), `cli.py` (questions and flow).
+- `invoice/`: `mail.py` (text parsing), `core.py` (business rules), `data.py` (JSON files and validation), `pdf.py` (rendering), `cli.py` (questions and flow), `inbox.py` (reads forwarded mails).
 - `templates/`: invoice HTML/CSS.
 - `plugin/`: Claude Code plugin `invoice-maker`, listed by `.claude-plugin/marketplace.json`. The skill must hold no business rules.
 - `docs/`: `PRD.md` (product), `specs/` (behaviour), `adr/` (decisions; never edited, superseded by a new one), `qonto.md` (future work).
@@ -24,13 +24,14 @@ Python 3.11 CLI that turns a pasted billing mail into a one-page A4 invoice PDF.
 - `mail.py` and `core.py` do no I/O; `cli.py` holds no calculation.
 - No client-specific rule in the parser: prices always come from the client file.
 - Nothing is written before the final confirmation. `--yes` never overwrites an invoice.
+- The mailbox is read-only and the tool sends no mail; questions and confirmation happen in the terminal (ADR-006).
 - Rounding rules must not change: totals of past invoices are recomputed, not stored (ADR-004).
 - Behaviour changes update the SPEC; a changed decision gets a new ADR.
 - Replace superseded code and docs, do not keep both.
 
 ## Tests
 
-Use the `invoice` fixture for CLI flows: `answers=[...]` simulates a terminal, no `answers` means none is reachable. It stubs the PDF; real rendering belongs in `test_pdf.py`. Reference mails live in `tests/mails.py`, anonymized.
+Use the `invoice` fixture for CLI flows: `answers=[...]` simulates a terminal, no `answers` means none is reachable. It stubs the PDF; real rendering belongs in `test_pdf.py`. Reference mails live in `tests/mails.py`, anonymized. `tests/fake_gmail.py` is a local IMAP server: never test against a real mailbox.
 
 ## Commits
 

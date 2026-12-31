@@ -21,43 +21,43 @@ UNITS = ("hour", "day", "fixed")
 
 
 
-def _fields(kind: str, *names: str, required: bool = False) -> dict:
+def fields(kind: str, *names: str, required: bool = False) -> dict:
     return dict.fromkeys(names, (kind, required))
 
 
 # champ -> (type attendu, obligatoire)
 _PARTY = (
-    _fields("texte", "address", "postal_code", "city", required=True)
-    | _fields("texte", "country", "vat_number", "einvoice_id", "email")
-    | _fields("entier", "payment_terms_days")
+    fields("texte", "address", "postal_code", "city", required=True)
+    | fields("texte", "country", "vat_number", "einvoice_id", "email")
+    | fields("entier", "payment_terms_days")
 )
 ISSUER = (
     _PARTY
-    | _fields("texte", "company_name", "siren", required=True)
-    | _fields("texte", "representative", "phone", "iban", "bic", "payment_method", "footer")
-    | _fields("booléen", "show_contact")
-    | _fields("taux", "default_vat_rate")
-    | _fields("objet", "first_invoice_numbers")
+    | fields("texte", "company_name", "siren", required=True)
+    | fields("texte", "representative", "phone", "iban", "bic", "payment_method", "footer")
+    | fields("booléen", "show_contact")
+    | fields("taux", "default_vat_rate")
+    | fields("objet", "first_invoice_numbers")
 )
 CLIENT = (
     _PARTY
-    | _fields("texte", "id", "name", required=True)
-    | _fields("texte", "siren", "vat_note")
-    | _fields("taux", "vat_rate")
-    | _fields("objet", "rates")
+    | fields("texte", "id", "name", required=True)
+    | fields("texte", "siren", "vat_note")
+    | fields("taux", "vat_rate")
+    | fields("objet", "rates")
 )
 ITEM = (
-    _fields("texte", "description", "unit", required=True)
-    | _fields("date", "date", required=True)
-    | _fields("nombre", "quantity", "unit_price_ht", required=True)
+    fields("texte", "description", "unit", required=True)
+    | fields("date", "date", required=True)
+    | fields("nombre", "quantity", "unit_price_ht", required=True)
 )
 INVOICE = (
-    _fields("texte", "number", required=True)
-    | _fields("date", "issue_date", "due_date", required=True)
-    | _fields("taux", "vat_rate", required=True)
-    | _fields("liste", "items", required=True)
-    | _fields("objet", "issuer", "client", required=True)
-    | _fields("nombre", "expected_total_ttc")
+    fields("texte", "number", required=True)
+    | fields("date", "issue_date", "due_date", required=True)
+    | fields("taux", "vat_rate", required=True)
+    | fields("liste", "items", required=True)
+    | fields("objet", "issuer", "client", required=True)
+    | fields("nombre", "expected_total_ttc")
 )
 
 
@@ -84,7 +84,7 @@ _CHECKS = {
 }
 
 
-def _check(value, fields: dict, label: str) -> dict:
+def check(value, fields: dict, label: str) -> dict:
     """Vérifie les champs et rend l'objet sans ses valeurs vides (équivalentes à l'absence)."""
     if not isinstance(value, dict):
         raise InvoiceError(f"{label} : objet JSON attendu")
@@ -103,7 +103,7 @@ def _check(value, fields: dict, label: str) -> dict:
 
 def check_issuer(value, label: str) -> dict:
     """Valide un émetteur (fichier de configuration ou copie figée)."""
-    issuer = _check(value, ISSUER, label)
+    issuer = check(value, ISSUER, label)
     for year, number in issuer.get("first_invoice_numbers", {}).items():
         if not re.fullmatch(r"\d{4}", year) or not _CHECKS["entier"](number) or number < 1:
             raise InvoiceError(f"{label} : champ 'first_invoice_numbers' invalide ('{year}')")
@@ -112,7 +112,7 @@ def check_issuer(value, label: str) -> dict:
 
 def check_client(value, label: str) -> dict:
     """Valide un client (fiche ou copie figée)."""
-    client = _check(value, CLIENT, label)
+    client = check(value, CLIENT, label)
     if not CLIENT_ID.fullmatch(client["id"]):
         raise InvoiceError(f"{label} : champ 'id' invalide (minuscules, chiffres, '-' ou '_')")
     for unit, price in client.get("rates", {}).items():
@@ -126,9 +126,9 @@ def check_client(value, label: str) -> dict:
 
 def check_invoice(value, label: str) -> dict:
     """Valide une facture, y compris l'accord entre son numéro, sa date et son client."""
-    invoice = _check(value, INVOICE, label)
+    invoice = check(value, INVOICE, label)
     items = [
-        _check(item, ITEM, f"{label} : ligne {rank}")
+        check(item, ITEM, f"{label} : ligne {rank}")
         for rank, item in enumerate(invoice["items"], start=1)
     ]
     for rank, item in enumerate(items, start=1):
@@ -164,14 +164,14 @@ def pdf_path(number: str) -> Path:
     return root() / "output" / core.pdf_name(number)
 
 
-def _read(path: Path):
+def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise InvoiceError(f"{path} illisible : {exc}") from None
 
 
-def _write(path: Path, value: dict) -> None:
+def write_json(path: Path, value: dict) -> None:
     """Passe par un fichier temporaire : une coupure ne laisse jamais un JSON à moitié écrit."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
@@ -196,14 +196,14 @@ def load_issuer() -> dict:
     path = root() / "config" / "issuer.json"
     if not path.exists():
         raise InvoiceError(f"{path} introuvable : copiez config/issuer.example.json")
-    return check_issuer(_read(path), str(path))
+    return check_issuer(read_json(path), str(path))
 
 
 def load_client(client_id: str) -> dict:
     path = client_path(client_id)
     if not CLIENT_ID.fullmatch(client_id) or not path.exists():
         raise InvoiceError(f"client '{client_id}' inconnu")
-    client = check_client(_read(path), str(path))
+    client = check_client(read_json(path), str(path))
     if client["id"] != client_id:
         raise InvoiceError(f"{path} : champ 'id' différent du nom de fichier")
     return client
@@ -217,14 +217,14 @@ def save_client(client: dict) -> None:
     path = client_path(client["id"])
     if path.exists():
         raise InvoiceError(f"le client '{client['id']}' existe déjà")
-    _write(path, check_client(client, "client"))
+    write_json(path, check_client(client, "client"))
 
 
 def load_invoice(number: str) -> dict:
     path = invoice_path(number)
     if not core.NUMBER.fullmatch(number) or not path.exists():
         raise InvoiceError(f"facture '{number}' introuvable (voir : invoice list)")
-    invoice = check_invoice(_read(path), str(path))
+    invoice = check_invoice(read_json(path), str(path))
     if invoice["number"] != number:
         raise InvoiceError(f"{path} : champ 'number' différent du nom de fichier")
     return invoice
@@ -236,7 +236,7 @@ def list_invoices() -> tuple[list[dict], list[str]]:
 
 
 def save_invoice(invoice: dict) -> None:
-    _write(invoice_path(invoice["number"]), invoice)
+    write_json(invoice_path(invoice["number"]), invoice)
 
 
 def delete_invoice(number: str) -> None:

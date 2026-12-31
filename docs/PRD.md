@@ -231,7 +231,9 @@ Exigences : code minimal (pas de couche à un seul appelant, pas d'option sans u
 ## 8. Hors périmètre
 
 - Qonto : étude et préalables dans [qonto.md](qonto.md). `invoices/<NUMERO>.json` est la base de l'export futur.
-- Lecture directe de Gmail, téléphone, avoirs, multi-émetteurs.
+- Avoirs, multi-émetteurs.
+
+La lecture des mails transférés a été ajoutée le 2026-12-31 : [SPEC-002](specs/SPEC-002-facture-par-mail.md).
 
 ## 9. Décisions
 

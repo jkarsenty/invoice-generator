@@ -1,4 +1,4 @@
-"""Commandes `invoice new`, `list` et `pdf` : questions, récapitulatif, enchaînement.
+"""Commandes `invoice new`, `inbox`, `list` et `pdf` : questions, récapitulatif, enchaînement.
 
 Une question n'est posée que si l'information manque. Sans terminal (agent, script), la valeur
 proposée est prise et affichée ; s'il n'y en a pas, l'outil s'arrête en nommant ce qui manque.
@@ -17,7 +17,7 @@ from typing import Annotated, Any
 
 import typer
 
-from invoice import core, data, pdf
+from invoice import core, data, inbox, pdf
 from invoice.data import InvoiceError
 from invoice.mail import Line, Mail, parse_mail, parse_quantity
 
@@ -308,25 +308,15 @@ def _finish(record: dict, open_after: bool) -> None:
         subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", output], check=False)
 
 
-# ---------------------------------------------------------------- commandes
-
-OPEN = typer.Option(False, "--open", help="Ouvrir le PDF produit.")
-
-
-@app.command("new")
-@_guarded
-def new(
-    file: Annotated[Path | None, typer.Argument(metavar="[FICHIER]", help="Texte du mail (sinon stdin).")] = None,
-    client_id: str | None = typer.Option(None, "--client", metavar="ID", help="Imposer le client."),
-    raw_date: str | None = typer.Option(None, "--date", metavar="DATE", help="Imposer la date de facture."),
-    raw_number: str | None = typer.Option(None, "--number", metavar="N", help="Imposer la séquence du numéro."),
-    yes: bool = typer.Option(False, "--yes", help="Émettre sans confirmation ; n'écrase jamais."),
-    open_after: bool = OPEN,
-) -> None:
-    """Créer une facture depuis un mail (fichier ou stdin), sinon à la main."""
-    text = _read_text(file)
-    issue_date = _option(core.parse_date, raw_date)
-    sequence = _option(core.parse_number, raw_number)
+def _create(
+    text: str | None,
+    client_id: str | None = None,
+    issue_date: str | None = None,
+    sequence: int | None = None,
+    yes: bool = False,
+    open_after: bool = False,
+) -> bool:
+    """Parcours complet, du texte au PDF ; rend False si l'utilisateur refuse d'émettre."""
     issuer = data.load_issuer()
     invoices, errors = data.list_invoices()
     if errors:
@@ -348,15 +338,19 @@ def new(
     _show(client, items, rate, amounts)
     _option(lambda total: core.check_total(total, amounts["ttc"]), mail.total_ttc)
 
+    billed = core.already_billed(invoices, client["id"], items)
+    for number, count in billed.items():
+        typer.echo(f"Attention : {count} prestation(s) déjà sur la facture {number}.")
+
     number, replaced = _pick_number(
         invoices, issue_date, client["id"], issuer.get("first_invoice_numbers", {}), sequence, yes
     )
     if not yes:
         if not _has_terminal():
             raise InvoiceError(f"confirmation requise pour {number} : relancez avec --yes")
-        if not _ask(f"Émettre la facture {number} ? (o/n)", _yes_no, "o"):
+        if not _ask(f"Émettre la facture {number} ? (o/n)", _yes_no, "n" if billed else "o"):
             typer.echo("Abandon : rien n'a été écrit.")
-            raise typer.Exit(1)
+            return False
 
     record = core.build_record(issuer, client, items, issue_date, number, mail.total_ttc)
     data.check_invoice(record, "facture")
@@ -367,6 +361,30 @@ def new(
     if replaced and replaced["number"] != number:
         data.delete_invoice(replaced["number"])
     _finish(record, open_after)
+    return True
+
+
+# ---------------------------------------------------------------- commandes
+
+OPEN = typer.Option(False, "--open", help="Ouvrir le PDF produit.")
+
+
+@app.command("new")
+@_guarded
+def new(
+    file: Annotated[Path | None, typer.Argument(metavar="[FICHIER]", help="Texte du mail (sinon stdin).")] = None,
+    client_id: str | None = typer.Option(None, "--client", metavar="ID", help="Imposer le client."),
+    raw_date: str | None = typer.Option(None, "--date", metavar="DATE", help="Imposer la date de facture."),
+    raw_number: str | None = typer.Option(None, "--number", metavar="N", help="Imposer la séquence du numéro."),
+    yes: bool = typer.Option(False, "--yes", help="Émettre sans confirmation ; n'écrase jamais."),
+    open_after: bool = OPEN,
+) -> None:
+    """Créer une facture depuis un mail (fichier ou stdin), sinon à la main."""
+    text = _read_text(file)
+    issue_date = _option(core.parse_date, raw_date)
+    sequence = _option(core.parse_number, raw_number)
+    if not _create(text, client_id, issue_date, sequence, yes, open_after):
+        raise typer.Exit(1)
 
 
 @app.command("list")
@@ -396,6 +414,43 @@ def pdf_(
     record = data.load_invoice(number.upper())
     _render(record)
     _finish(record, open_after)
+
+
+def _process(billing: inbox.Billing) -> bool:
+    """Traite une facturation comme `invoice new` ; rend False si elle n'a pas donné de facture."""
+    try:
+        return _create(billing.text)
+    except InvoiceError as exc:
+        _error(exc)
+    except typer.Abort:
+        typer.echo("\nInterrompu : rien n'a été écrit.")
+    return False
+
+
+@app.command("inbox")
+@_guarded
+def inbox_() -> None:
+    """Traiter une par une, dans le terminal, les facturations transférées par mail."""
+    if not _has_terminal():
+        raise InvoiceError("`invoice inbox` pose des questions : lancez-la dans un terminal")
+    billings, empty, refused = inbox.pending()
+    if refused:
+        typer.echo(f"{refused} mail(s) ignoré(s) : expéditeur non autorisé")
+    for subject in empty:
+        typer.echo(f"Mail sans facturation, ignoré : {subject}")
+    if not billings:
+        typer.echo("Aucune facturation à traiter.")
+        return
+    issued = kept = 0
+    for rank, billing in enumerate(billings, start=1):
+        typer.echo(f"\n=== Facturation {rank}/{len(billings)} : {billing.subject}")
+        if _process(billing):
+            issued += 1
+        elif _ask("La garder pour plus tard ? (o/n)", _yes_no, "o"):
+            kept += 1
+            continue
+        inbox.mark_done(billing)
+    typer.echo(f"\n{issued} facture(s) créée(s), {kept} gardée(s) pour plus tard.")
 
 
 if __name__ == "__main__":

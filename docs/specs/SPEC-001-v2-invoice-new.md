@@ -166,6 +166,8 @@ Création à la volée : `id` = nom en minuscules, caractères hors `[a-z0-9]` r
 | Contenu au-delà de 50 % d'échelle | PDF de plusieurs pages + avertissement | idem |
 | `Ctrl-C` | Sortie code 1, rien d'écrit | — |
 
+Prestation (date et quantité) déjà présente sur une facture du client : avertissement, et « non » proposé par défaut à la confirmation.
+
 Écrasement accepté : le PDF puis le JSON sont écrits atomiquement ; si la date a changé, l'ancienne facture et son PDF sont ensuite supprimés.
 
 ## Critères d'acceptation (testables)
@@ -215,7 +217,7 @@ Faite le 2026-12-30 par un script jetable. Les factures émises ont été conver
 - Entrées `--from-json`, sorties `--json`, commandes de gestion des clients (édition = fichier JSON).
 - Tarifs nommés, quantités par défaut, règles propres à un client dans le parseur.
 - Contrôle chronologique des numéros.
-- Qonto, Gmail, téléphone, multi-émetteurs.
+- Qonto, multi-émetteurs. Le mail est traité par la [SPEC-002](SPEC-002-facture-par-mail.md).
 - Contenu des textes légaux (`footer`, `vat_note`) : champs prévus, textes à fournir plus tard.
 
 ## Décisions prises à la validation

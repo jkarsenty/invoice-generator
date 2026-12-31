@@ -26,6 +26,7 @@ Votre logo va dans `assets/logo.png`.
 invoice new [FICHIER] [--client ID] [--date DATE] [--number N] [--yes] [--open]
 invoice list
 invoice pdf NUMERO [--open]
+invoice inbox
 ```
 
 `invoice new` lit un fichier, sinon le texte reçu par `|`, sinon demande les lignes une par une. L'outil propose la date (fin du mois de la dernière prestation) et le numéro suivant : `Entrée` accepte. Il ne demande que ce qui manque et n'écrit rien avant la confirmation finale.
@@ -46,6 +47,22 @@ Un client inconnu se crée pendant le parcours, prérempli avec les coordonnées
 ### Corriger une facture
 
 Avant envoi, relancer `invoice new` et reprendre le même numéro : l'outil demande s'il faut écraser. Après envoi, il faut un avoir, que l'outil ne gère pas.
+
+### Depuis les mails transférés
+
+Transférez les mails du client à `moi+compta@gmail.com`, depuis n'importe où. Devant l'ordinateur, `invoice inbox` traite toutes les facturations en attente, une par une, avec les mêmes questions que `invoice new`. Une facture refusée peut être gardée pour plus tard. L'outil lit la boîte sans la modifier et n'envoie rien.
+
+Mise en place sur macOS, une fois :
+
+1. Dans le compte Google, activer la validation en deux étapes et créer un [mot de passe d'application](https://support.google.com/accounts/answer/185833). Il donne accès à toute la boîte : il va dans le Trousseau, jamais dans un fichier.
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s mac-dev-kit.perso.INVOICE_INBOX_PASSWORD -w
+   ```
+
+2. Copier `config/inbox.example.json` en `config/inbox.json` et y mettre vos adresses.
+
+Pour ne rien transférer, créez dans Gmail un filtre qui pose le libellé `compta` sur les mails du client. Pour ne pas ouvrir votre boîte principale à l'outil, utilisez une boîte dédiée comme `address`. Comparaison dans la [SPEC-002](docs/specs/SPEC-002-facture-par-mail.md#adresse-cible).
 
 ### Depuis un script ou un agent
 
@@ -68,6 +85,7 @@ claude plugin install invoice-maker@invoice-generator
 | `clients/<id>.json` | un client ; `rates` donne un prix HT par `hour`, `day` ou `fixed`, `vat_note` la mention d'exonération |
 | `invoices/<NUMERO>.json` | une facture émise, écrite par l'outil |
 | `output/` | les PDF |
+| `config/inbox.json`, `inbox/` | réglages de la boîte mail et facturations déjà traitées |
 
 Ces fichiers ne sont pas versionnés ; les `*.example.json` montrent chaque format. Tous les champs sont décrits dans la [SPEC](docs/specs/SPEC-001-v2-invoice-new.md). `INVOICE_DATA_DIR` désigne un autre dossier de données.
 

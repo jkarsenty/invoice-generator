@@ -24,3 +24,4 @@ What is not obvious from a single file:
 - **Numbering works on series, not on file names** (`core._series`): per client up to 2026, global per year from 2027. Two different numbers can therefore conflict (ADR-002).
 - **A record is self-contained**: issuer and client are copied into `invoices/<NUMERO>.json`, and `invoice pdf` reads nothing else (ADR-004).
 - **One page**: `pdf.render` lays out on a larger page and zooms back to A4, from 100 % down to 50 %. `templates/invoice.html` receives `scale` for this.
+- **`invoice inbox` runs the same `_create` as `invoice new`**, once per billing. `inbox.pending` returns texts, one per billing found in a thread; done ones are remembered by a hash of their parsed lines and total, so a quoted or re-forwarded billing never comes back. `Gmail` is the only class touching the network.

@@ -116,6 +116,17 @@ def find_sequence(
     return _series(invoices, issue_date, client_id).get(sequence)
 
 
+def already_billed(invoices: list[dict], client_id: str, items: list[dict]) -> dict[str, int]:
+    """Factures du client partageant des prestations (date, unité, quantité), et combien."""
+    work = {(item["date"], item["unit"], item["quantity"]) for item in items}
+    shared = {
+        invoice["number"]: len(work & {(i["date"], i["unit"], i["quantity"]) for i in invoice["items"]})
+        for invoice in invoices
+        if invoice["client"]["id"] == client_id
+    }
+    return {number: count for number, count in shared.items() if count}
+
+
 # ---------------------------------------------------------------- enregistrement
 
 
