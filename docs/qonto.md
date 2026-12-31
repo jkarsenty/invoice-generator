@@ -1,6 +1,6 @@
 # Qonto : étude et préalables
 
-Non développé. Reprend l'étude du 2026-10-13, à revérifier avant tout code.
+L'import de nos PDF est développé ([SPEC-003](specs/SPEC-003-import-qonto.md)). Ce document garde l'étude du 2026-10-13 pour une intégration plus large, où Qonto créerait la facture. À revérifier avant tout code.
 
 ## Constat
 
@@ -12,7 +12,7 @@ Non développé. Reprend l'étude du 2026-10-13, à revérifier avant tout code.
 ## Décisions du 2026-10-13
 
 1. **L'outil émet, Qonto reçoit.** Numéro et PDF locaux font foi ; le document généré par Qonto n'est jamais envoyé au client.
-2. **Connecteur MCP** plutôt que l'API directe, sous réserve de la revue de sécurité ci-dessous.
+2. Connecteur MCP : remplacé par la CLI officielle ([ADR-007](adr/ADR-007-import-qonto-par-cli.md)).
 
 À réexaminer si Qonto permet une mise en page suffisante, ou à l'approche de l'obligation d'émettre des factures électroniques : 1er septembre 2027 pour les PME, TPE et micro-entreprises, date à confirmer sur impots.gouv.fr. Un PDF simple ne suffira plus à cette échéance.
 
@@ -38,7 +38,7 @@ Garde-fou prévu : créer en `draft`, comparer numéro, lignes et totaux avec la
 
 ## Préalable : revue de sécurité
 
-**Aucune connexion à Qonto avant cette revue.** Ce que ses outils renvoient (soldes, transactions, IBAN) part chez le fournisseur du modèle. À passer en revue :
+**Aucun usage au-delà de l'import avant cette revue.** Ce que ses outils renvoient (soldes, transactions, IBAN) part chez le fournisseur du modèle. À passer en revue :
 
 1. permissions de Claude Code accordées sans demande ;
 2. connecteurs MCP, plugins, skills et hooks déjà installés ;

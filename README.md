@@ -27,6 +27,7 @@ invoice new [FICHIER] [--client ID] [--date DATE] [--number N] [--yes] [--open]
 invoice list
 invoice pdf NUMERO [--open]
 invoice inbox
+invoice qonto [NUMERO]
 ```
 
 `invoice new` lit un fichier, sinon le texte reçu par `|`, sinon demande les lignes une par une. L'outil propose la date (fin du mois de la dernière prestation) et le numéro suivant : `Entrée` accepte. Il ne demande que ce qui manque et n'écrit rien avant la confirmation finale.
@@ -64,6 +65,22 @@ Mise en place sur macOS, une fois :
 
 Pour ne rien transférer, créez dans Gmail un filtre qui pose le libellé `compta` sur les mails du client. Pour ne pas ouvrir votre boîte principale à l'outil, utilisez une boîte dédiée comme `address`. Comparaison dans la [SPEC-002](docs/specs/SPEC-002-facture-par-mail.md#adresse-cible).
 
+### Import dans Qonto
+
+`invoice qonto` propose une par une les factures absentes de Qonto, importe leur PDF tel quel, puis compare le numéro, le total et les dates avec ce que Qonto a lu. Rien n'est envoyé au client ni supprimé.
+
+Mise en place, une fois, avec la CLI officielle de Qonto :
+
+```bash
+curl -fsSL https://install.qonto.com/cli | QONTO_INSTALL_DIR="$HOME/.local/bin" sh
+```
+
+```bash
+qonto auth login --scopes client_invoice.write,client_invoices.read,offline_access
+```
+
+`qonto auth logout` retire l'accès. Limites et sécurité : [SPEC-003](docs/specs/SPEC-003-import-qonto.md).
+
 ### Depuis un script ou un agent
 
 Sans terminal, l'outil ne pose pas de question : il prend les valeurs proposées et s'arrête en nommant ce qui manque. Sans `--yes`, il affiche le récapitulatif et n'écrit rien. Avec `--yes`, il n'écrase jamais une facture. Code retour : `0` succès, `1` erreur ou abandon, `2` mauvaise option. La dernière ligne de sortie est `PDF : <chemin>`.
@@ -85,6 +102,7 @@ claude plugin install invoice-maker@invoice-generator
 | `clients/<id>.json` | un client ; `rates` donne un prix HT par `hour`, `day` ou `fixed`, `vat_note` la mention d'exonération |
 | `invoices/<NUMERO>.json` | une facture émise, écrite par l'outil |
 | `output/` | les PDF |
+| `qonto/` | factures déjà importées dans Qonto |
 | `config/inbox.json`, `inbox/` | réglages de la boîte mail et facturations déjà traitées |
 
 Ces fichiers ne sont pas versionnés ; les `*.example.json` montrent chaque format. Tous les champs sont décrits dans la [SPEC](docs/specs/SPEC-001-v2-invoice-new.md). `INVOICE_DATA_DIR` désigne un autre dossier de données.
@@ -101,6 +119,7 @@ Sur macOS, préfixer par `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` pour inc
 - [docs/PRD.md](docs/PRD.md) : besoin et périmètre
 - [docs/specs/](docs/specs/) : comportement détaillé
 - [docs/adr/](docs/adr/) : décisions et leurs raisons
-- [docs/qonto.md](docs/qonto.md) : piste d'intégration bancaire, non développée
+- [docs/ROADMAP.md](docs/ROADMAP.md) : suite du projet
+- [docs/qonto.md](docs/qonto.md) : préalables à une intégration plus large
 
 Licence MIT.

@@ -25,3 +25,4 @@ What is not obvious from a single file:
 - **A record is self-contained**: issuer and client are copied into `invoices/<NUMERO>.json`, and `invoice pdf` reads nothing else (ADR-004).
 - **One page**: `pdf.render` lays out on a larger page and zooms back to A4, from 100 % down to 50 %. `templates/invoice.html` receives `scale` for this.
 - **`invoice inbox` runs the same `_create` as `invoice new`**, once per billing. `inbox.pending` returns texts, one per billing found in a thread; done ones are remembered by a hash of their parsed lines and total, so a quoted or re-forwarded billing never comes back. `Gmail` is the only class touching the network.
+- **Qonto import assumes duplicates are possible**: `qonto.send` writes the state `en cours` before calling, so a lost answer leads to a question, never to a silent retry. Unread fields give `à vérifier`, rechecked on every run.

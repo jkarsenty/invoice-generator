@@ -1,4 +1,4 @@
-"""Commandes `invoice new`, `inbox`, `list` et `pdf` : questions, récapitulatif, enchaînement.
+"""Commandes `invoice new`, `inbox`, `qonto`, `list` et `pdf` : questions, récapitulatif, enchaînement.
 
 Une question n'est posée que si l'information manque. Sans terminal (agent, script), la valeur
 proposée est prise et affichée ; s'il n'y en a pas, l'outil s'arrête en nommant ce qui manque.
@@ -17,7 +17,7 @@ from typing import Annotated, Any
 
 import typer
 
-from invoice import core, data, inbox, pdf
+from invoice import core, data, inbox, pdf, qonto
 from invoice.data import InvoiceError
 from invoice.mail import Line, Mail, parse_mail, parse_quantity
 
@@ -286,6 +286,8 @@ def _pick_number(
             _error(f"{conflict}, pour un autre client")
             continue
         typer.echo(f"{conflict}\nSi cette facture a déjà été envoyée, faites plutôt un avoir.")
+        if existing and "qonto_id" in qonto.load_state().get(existing["number"], {}):
+            typer.echo("Elle est aussi dans Qonto, où il faudra supprimer l'ancienne version.")
         if _ask("L'écraser ? (o/n)", _yes_no, "n"):
             return number, existing
 
@@ -451,6 +453,90 @@ def inbox_() -> None:
             continue
         inbox.mark_done(billing)
     typer.echo(f"\n{issued} facture(s) créée(s), {kept} gardée(s) pour plus tard.")
+
+
+def _import(record: dict, entry: dict, remotes: list[dict]) -> str | None:
+    """Propose une facture à l'import ; rend son nouvel état, ou None si elle reste à traiter."""
+    linked = {other.get("qonto_id") for other in qonto.load_state().values()}
+    remote = qonto.find(record, remotes)
+    if remote:
+        typer.echo("Déjà dans Qonto.")
+        gaps = qonto.link(record, remote)
+    else:
+        doubt = "Un import précédent est resté sans réponse." if entry.get("status") == qonto.STARTED else None
+        if qonto.looks_like(record, [r for r in remotes if r["id"] not in linked]):
+            doubt = "Qonto a déjà une facture de même total et même date, sous un autre numéro."
+        if doubt:
+            typer.echo(f"Attention : {doubt} Vérifiez dans Qonto avant d'importer.")
+        if not _ask("L'importer dans Qonto ? (o/n)", _yes_no, "n" if doubt else "o"):
+            if _ask("La garder pour plus tard ? (o/n)", _yes_no, "o"):
+                return None
+            qonto.skip(record)
+            return qonto.SKIPPED
+        if not data.pdf_path(record["number"]).exists():
+            _render(record)
+        try:
+            gaps = qonto.send(record, data.pdf_path(record["number"]))
+        except InvoiceError as exc:
+            _error(exc)
+            return None
+        typer.echo("Importée." if gaps else "Importée et vérifiée.")
+    for gap in gaps:
+        typer.echo(f"  À vérifier dans Qonto, {gap}")
+    return qonto.CHECK if gaps else qonto.DONE
+
+
+@app.command("qonto")
+@_guarded
+def qonto_(
+    number: Annotated[str | None, typer.Argument(metavar="[NUMERO]", help="Cette facture seulement.")] = None,
+) -> None:
+    """Importer dans Qonto, une par une, les factures qui n'y sont pas encore."""
+    if not _has_terminal():
+        raise InvoiceError("`invoice qonto` pose des questions : lancez-la dans un terminal")
+    if number:
+        invoices, errors = [data.load_invoice(number.upper())], []
+    else:
+        invoices, errors = data.list_invoices()
+    for error in errors:
+        typer.echo(f"Avertissement: {error}", err=True)
+    remotes = qonto.remote_invoices()
+    by_id = {remote["id"]: remote for remote in remotes}
+    state = qonto.load_state()
+
+    todo = []
+    for record in invoices:
+        entry = state.get(record["number"], {})
+        remote = by_id.get(entry.get("qonto_id"))
+        if remote and qonto.is_modified(record, entry):
+            typer.echo(f"{record['number']} a changé depuis son import : supprimez-la dans Qonto, "
+                       f"puis lancez invoice qonto {record['number']}")
+        elif remote and entry["status"] == qonto.CHECK:
+            # Qonto a pu finir de lire le PDF, ou l'utilisateur corriger la facture là-bas.
+            for gap in qonto.link(record, remote):
+                typer.echo(f"{record['number']} à vérifier dans Qonto, {gap}")
+        elif remote:
+            if number:
+                typer.echo(f"{record['number']} est déjà dans Qonto.")
+        elif number or entry.get("status") in (None, qonto.STARTED):
+            todo.append((record, entry))
+    if not number:
+        local = {record["number"] for record in invoices}
+        for gone, entry in state.items():
+            if not errors and gone not in local and entry.get("qonto_id") in by_id:
+                typer.echo(f"{gone} n'existe plus ici, mais est encore dans Qonto.")
+
+    if not todo:
+        typer.echo("Aucune facture à importer.")
+        return
+    results = []
+    for rank, (record, entry) in enumerate(todo, start=1):
+        ttc = core.totals(record["items"], record["vat_rate"])["ttc"]
+        typer.echo(f"\n=== Facture {rank}/{len(todo)} : {record['number']} | "
+                   f"{record['client']['name']} | {core.fmt_money(ttc)} € TTC")
+        results.append(_import(record, entry, remotes))
+    typer.echo(f"\n{results.count(qonto.DONE)} facture(s) dans Qonto, {results.count(qonto.CHECK)} à vérifier, "
+               f"{results.count(None)} gardée(s) pour plus tard.")
 
 
 if __name__ == "__main__":

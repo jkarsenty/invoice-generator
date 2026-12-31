@@ -82,3 +82,8 @@ privacy/
 # Inbox state (sensitive)
 # ======================
 /inbox/
+
+# ======================
+# Qonto import state (sensitive)
+# ======================
+/qonto/

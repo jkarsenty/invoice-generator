@@ -217,7 +217,7 @@ Faite le 2026-12-30 par un script jetable. Les factures émises ont été conver
 - Entrées `--from-json`, sorties `--json`, commandes de gestion des clients (édition = fichier JSON).
 - Tarifs nommés, quantités par défaut, règles propres à un client dans le parseur.
 - Contrôle chronologique des numéros.
-- Qonto, multi-émetteurs. Le mail est traité par la [SPEC-002](SPEC-002-facture-par-mail.md).
+- Multi-émetteurs. Le mail est traité par la [SPEC-002](SPEC-002-facture-par-mail.md), Qonto par la [SPEC-003](SPEC-003-import-qonto.md).
 - Contenu des textes légaux (`footer`, `vat_note`) : champs prévus, textes à fournir plus tard.
 
 ## Décisions prises à la validation
